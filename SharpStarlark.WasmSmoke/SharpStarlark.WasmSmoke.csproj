@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Required by JSExportGenerator (SYSLIB1075) for [JSExport] in WasmSmokeEntry -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <RunAOTCompilation Condition="'$(WasmAot)' == 'true'">true</RunAOTCompilation>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <WasmMainJSPath>wwwroot/main.js</WasmMainJSPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SharpStarlark\SharpStarlark.csproj" />
+    <Compile Include="..\SharpStarlark.Testing\VarLabelBuiltins.cs" Link="VarLabelBuiltins.cs" />
+    <Compile Include="..\SharpStarlark.AotSmoke\CrossPlatformDeterminismSuite.cs" Link="CrossPlatformDeterminismSuite.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="run-wasm-node.mjs" />
+  </ItemGroup>
+
+</Project>

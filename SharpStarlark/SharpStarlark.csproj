@@ -1,0 +1,59 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <!-- Package & Symbol Metadata -->
+    <PackageId>SharpStarlark</PackageId>
+    <Version>0.9.0</Version>
+    <Authors>Begench Amanov</Authors>
+    <Copyright>Copyright (c) 2026 Begench Amanov (bamanow@gmail.com); Copyright (c) 2017 The Bazel Authors</Copyright>
+    <Description>A deterministic, NativeAOT- and Browser WebAssembly-compatible, resource-budgeted Starlark interpreter for .NET.</Description>
+    <PackageTags>starlark;python;bazel;wasm;scripting;interpreter;sandbox;aot;deterministic;expression</PackageTags>
+    <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageProjectUrl>https://github.com/bamanow/SharpStarlark</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/bamanow/SharpStarlark.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)README.md')">
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)README.md')">
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="!Exists('$(MSBuildThisFileDirectory)README.md') and Exists('$(MSBuildThisFileDirectory)..\README.md')">
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="!Exists('$(MSBuildThisFileDirectory)README.md') and Exists('$(MSBuildThisFileDirectory)..\README.md')">
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" Condition="Exists('$(MSBuildThisFileDirectory)..\LICENSE')" />
+    <None Include="..\LICENSE.txt" Pack="true" PackagePath="\" Condition="Exists('$(MSBuildThisFileDirectory)..\LICENSE.txt')" />
+    <None Include="..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="\" Condition="Exists('$(MSBuildThisFileDirectory)..\THIRD-PARTY-NOTICES.txt')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SharpStarlark.Testing" />
+  </ItemGroup>
+
+</Project>

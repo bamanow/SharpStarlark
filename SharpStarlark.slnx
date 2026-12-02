@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="SharpStarlark.AotSmoke/SharpStarlark.AotSmoke.csproj" />
+  <Project Path="SharpStarlark.Benchmarks/SharpStarlark.Benchmarks.csproj" />
+  <Project Path="SharpStarlark.Testing/SharpStarlark.Testing.csproj" />
+  <Project Path="SharpStarlark.WasmSmoke/SharpStarlark.WasmSmoke.csproj" />
+  <Project Path="SharpStarlark/SharpStarlark.csproj" />
+</Solution>

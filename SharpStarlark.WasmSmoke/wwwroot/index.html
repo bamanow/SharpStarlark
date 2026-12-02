@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SharpStarlark Browser WASM Smoke</title>
+    <style>
+        body {
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            margin: 24px;
+            background: #111;
+            color: #eee;
+        }
+
+        #status {
+            font-weight: 700;
+            padding: 8px 12px;
+            display: inline-block;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+
+        .running {
+            background: #334155;
+        }
+
+        .pass {
+            background: #166534;
+        }
+
+        .fail {
+            background: #991b1b;
+        }
+
+        button {
+            margin-left: 12px;
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+
+        pre {
+            background: #1e1e1e;
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            line-height: 1.45;
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <span id="status" class="running">RUNNING...</span>
+        <button id="download" disabled>Download results_wasm_smoke.txt</button>
+    </div>
+    <pre id="out">Loading .NET 10 WebAssembly runtime...</pre>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>
