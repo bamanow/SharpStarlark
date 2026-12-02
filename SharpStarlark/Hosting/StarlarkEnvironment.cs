@@ -62,7 +62,7 @@ public sealed class StarlarkEnvironment
     private StarlarkLibraryLimits _libraryLimits = StarlarkLibraryLimits.DefaultMode;
 
     /// <summary>
-    /// Creates an environment preconfigured for deterministic, paranoidal uses cases
+    /// Creates an environment preconfigured for deterministic, paranoidal use cases
     /// label expressions: lossless <see cref="StarlarkDecimalMode.String"/>, strict Starlark syntax
     /// (no <c>load()</c>, <c>while</c>, recursion, or top-level control flow), UTC default timezone,
     /// disabled wall clock until explicitly supplied via <see cref="WithClock"/>, deep raw-override validation,

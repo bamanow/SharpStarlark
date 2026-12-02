@@ -1,7 +1,7 @@
-# <img src="icon.png" alt="" width="36" height="36" align="top" /> SharpStarlark
+# <img src="https://raw.githubusercontent.com/bamanow/SharpStarlark/main/icon.png" alt="" width="36" height="36" align="top" /> SharpStarlark
 
 [![NuGet](https://img.shields.io/nuget/v/SharpStarlark.svg)](https://www.nuget.org/packages/SharpStarlark)
-[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://github.com/bamanow/SharpStarlark/blob/main/LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#documentation)
 
@@ -133,7 +133,7 @@ for (int i = 0; i < 10_000; i++)
 * **Verification:** **4,957 passed, 0 failed** (`189` upstream `starlark-go` golden, `574` synthetic, `2,458` external corpora, `1,106` adversarial/hardening, `537` live `starlark-go` differential oracle, `75` concurrency stress, `18` subprocess-isolated crash probes), plus NativeAOT and trimmed Browser WASM smoke tests.
 * **Throughput (BenchmarkDotNet v0.15.8 `MediumRun`, `.NET 10.0.15`, Intel Core Ultra 9 285H):** `3.98 μs` expression compile, `11.56 μs` script compile, `7.02 μs` expression eval (`RowBuffer`), `13.55 μs` full VDP script (`RowBuffer`), and **460,000–570,000 rows/sec** across 16 cores with bit-identical SHA-256 outputs.
 
-See **[Testing, Determinism & Benchmarks](docs/testing-and-benchmarks.md)** for full BenchmarkDotNet tables, allocation calibration ratios (`1.01x`–`2.92x`), and reproducibility commands.
+See **[Testing, Determinism & Benchmarks](https://github.com/bamanow/SharpStarlark/blob/main/docs/testing-and-benchmarks.md)** for full BenchmarkDotNet tables, allocation calibration ratios (`1.01x`–`2.92x`), and reproducibility commands.
 
 ---
 
@@ -152,9 +152,9 @@ See **[Testing, Determinism & Benchmarks](docs/testing-and-benchmarks.md)** for 
 
 ## License & Attribution
 
-Licensed under the [BSD 3-Clause License](LICENSE).
+Licensed under the [BSD 3-Clause License](https://github.com/bamanow/SharpStarlark/blob/main/LICENSE).
 
 * Copyright (c) 2026 Begench Amanov (`bamanow@gmail.com`)
-* Copyright (c) 2017 The Bazel Authors (`go.starlark.net`) — see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+* Copyright (c) 2017 The Bazel Authors (`go.starlark.net`) — see [THIRD-PARTY-NOTICES.txt](https://github.com/bamanow/SharpStarlark/blob/main/THIRD-PARTY-NOTICES.txt).
 
-For bug reports (with a minimal `.star` reproduction), open an issue on [GitHub](https://github.com/bamanow/SharpStarlark) .
+For bug reports (with a minimal `.star` reproduction), open an issue on [GitHub](https://github.com/bamanow/SharpStarlark).
