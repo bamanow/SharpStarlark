@@ -36,7 +36,8 @@ public static class Program
 
         IConfig config = hasExplicitJobOrRuntime
             ? DefaultConfig.Instance
-            : DefaultConfig.Instance.AddJob(Job.ShortRun.WithIterationCount(6).AsDefault());
+            //: DefaultConfig.Instance.AddJob(Job.ShortRun.WithIterationCount(6).AsDefault());
+            : DefaultConfig.Instance.AddJob(Job.MediumRun.AsDefault());
 
         var summaries = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly)
             .Run(args, config)

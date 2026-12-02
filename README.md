@@ -1,26 +1,22 @@
 # <img src="icon.png" alt="" width="36" height="36" align="top" /> SharpStarlark
 
 [![NuGet](https://img.shields.io/nuget/v/SharpStarlark.svg)](https://www.nuget.org/packages/SharpStarlark)
-[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE.txt)
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#why-sharpstarlark)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#documentation)
 
-**SharpStarlark** is a fast, deterministic, resource-budgeted [Starlark](https://github.com/bazelbuild/starlark) (Python-dialect) interpreter and sandboxed expression engine for C# / .NET — engineered from the ground up for **CoreCLR**, **NativeAOT**, and **trimmed Browser WebAssembly** with **zero external dependencies**.
+**SharpStarlark** is a deterministic, resource-budgeted [Starlark](https://github.com/bazelbuild/starlark) (Python-dialect) interpreter and expression engine for C# / .NET 10, targeting **CoreCLR**, **NativeAOT**, and **trimmed Browser WebAssembly** with **zero external dependencies**.
 
-Ported and adapted from [`google/starlark-go`](https://github.com/google/starlark-go), SharpStarlark adds strict multi-tenant compilation and runtime memory/CPU/integer-bit budgets, exact base-10 decimal math (`stdx`), lock-free concurrent execution of compiled programs, and bit-identical cross-platform reproducibility.
+Ported and adapted from [`google/starlark-go`](https://github.com/google/starlark-go), SharpStarlark adds compile-time and runtime resource budgets, exact base-10 decimal helpers (`stdx`), lock-free concurrent execution of compiled programs, and cross-platform determinism contracts.
 
 ---
 
-## Why SharpStarlark?
+## Project Status, Scope & Design
 
-* **Python-Familiar, Deterministic by Design:** Familiar Python expression and function syntax without hidden mutation — top-level globals freeze automatically upon module completion, insertion order is deterministic, and non-deterministic host state (clocks, local timezones) is explicitly controlled.
-* **True Multi-Layered Sandboxing:** Fine-grained compile-time caps (`MaxSourceBytes`, `MaxTokens`, `MaxAstNodes`, `MaxBindings`, `MaxLiteralBytes`, `MaxParseDepth`) and per-thread runtime caps (`MaxSteps`, `MaxAllocBytes`, `MaxIntBits`, `MaxCallStackDepth`, `MaxEvalDepth`, `MaxTraversalDepth`, cooperative `CancellationToken`, and timerless monotonic `Timeout`s that work even on single-threaded Browser WASM).
-* **NativeAOT & Trimmed WebAssembly Ready:** Ships with `<IsAotCompatible>true</IsAotCompatible>` and `<IsTrimmable>true</IsTrimmable>`. Offers both an ergonomic C# reflection/marshaling API (`WithHostObject`, `WithFunction`, `Eval<TPoco>`) and a 100% reflection-free AOT track (`StarlarkValues`, `StarlarkRowBuffer`, `WithBuiltin`, `StarlarkModuleBuilder`).
-* **Lock-Free Multi-Core Scaling:** Compile once into an immutable `StarlarkProgram` (~3.8 μs for expressions, ~15.2 μs for scripts) and execute concurrently across all CPU cores with zero shared locks or engine-pooling boilerplate.
-* **Batteries-Included Standard & `stdx` Libraries:**
-  * **Standard Starlark modules:** `json`, `math`, `time`, `struct`, `module`.
-  * **`stdx` deterministic extensions (44 pure-managed functions):** Exact arbitrary-precision base-10 decimals (`dec_add`, `dec_mul`, `dec_div`, `dec_round`, `format_number`), Unicode code-point text helpers (`len_chars`, `slice_chars`, `strip_accents`, `wrap_chars`, `pad_left`, `truncate`), proleptic ISO-8601 calendar math (`date_parse`, `date_format`, `date_add`, `date_diff`), RFC 4180 CSV/TSV (`csv_read_all`, `csv_read_dicts`, `csv_write_all`), Base64 (`standard`/`url`/raw), and pure-managed digests (`crc32`, `crc64`, `md5`, `sha1`, `sha256`, `sha512`).
-* **Auditable Execution Contracts:** Persist `StarlarkExecutionContract` (`sharpstarlark/1.0`, `stdx/1.0`, profile, decimal mode, clock/timezone policy, and domain extension versions) alongside saved templates so future package updates never silently alter document or formula outputs.
+* **Production-driven, shared as-is:** SharpStarlark is built primarily to power my own production system and is shared as-is under the BSD 3-Clause License with no SLA or guarantee of roadmap expansion.
+* **Tight scope & bug reports:** To keep the codebase maintainable, scope stays intentionally tight. Bug reports are welcome **only with a minimal `.star` reproduction** (and minimal C# host setup if host interop is involved). Feature requests outside the core Starlark / deterministic formula scope may be declined.
+* **AI-assisted development:** This port and its verification suites were developed with heavy AI assistance and validated against **4,957 automated checks (0 failures)** across upstream `starlark-go` golden suites, a live `starlark-go` differential fuzz oracle, external Starlark corpora, adversarial/crash probes, NativeAOT smoke tests, and Browser WebAssembly smoke tests.
+* **Tree-walking execution (not a bytecode VM):** Whereas `google/starlark-go` compiles Starlark ASTs into bytecode and executes them on a stack VM, SharpStarlark executes resolved, slot-indexed ASTs directly via a **tree-walking interpreter** (`TreeWalkerBackend`). This keeps the implementation compact, trim/AOT-friendly, and fast for short expressions and templates (`~4.0 μs` compile, `~7.0–13.6 μs` eval), while trading away peak throughput on long compute-heavy loops.
 
 ---
 
@@ -34,13 +30,10 @@ dotnet add package SharpStarlark
 
 ## Quick Start
 
-### 1. Evaluate Expressions & Bind POCO Configs (CoreCLR Ergonomic Track)
-
-On standard .NET / CoreCLR runtimes, SharpStarlark marshals primitives, collections, dictionaries, enums, delegates, `[StarlarkExport]` host objects, and C# POCOs automatically using cached expression-tree accessors:
+### 1. Ergonomic Track (CoreCLR + Automatic CLR Marshaling)
 
 ```csharp
 using SharpStarlark.Hosting;
-using SharpStarlark.Lib;
 
 public sealed class TierRule
 {
@@ -52,10 +45,9 @@ public sealed class TierRule
 var env = new StarlarkEnvironment()
     .WithStandardLibraries()
     .WithStdx()
-    .WithDecimalMode(StarlarkDecimalMode.String) // lossless CLR decimal <-> base-10 string
+    .WithDecimalMode(StarlarkDecimalMode.String)
     .WithFunction("tax_rate_for", (string country) => country == "DE" ? 1.19m : 1.07m);
 
-// Compile once; thread-safe to execute concurrently across requests
 StarlarkProgram program = env.CompileExpr(
     """
     {
@@ -76,16 +68,13 @@ TierRule result = program.Eval<TierRule>(new Dictionary<string, object?>
 // result.Tier == "VIP", result.FinalTotal == 154.64m, result.Tags == ["de", "Munchen Express"]
 ```
 
-### 2. High-Throughput & NativeAOT / Browser WASM Track (Zero Reflection)
-
-For NativeAOT binaries, trimmed Blazor WebAssembly apps, and high-throughput streaming loops, use `StarlarkValues`, `StarlarkRowBuffer`, `WithBuiltin`, and typed scalar accessors (`GetString`, `GetInt64`, `GetDecimal`, etc.) — zero reflection, zero `IL2026`/`IL3050` warnings, and zero per-row dictionary allocations:
+### 2. Zero-Reflection Track (NativeAOT / Browser WASM / Batch Loops)
 
 ```csharp
 using SharpStarlark.Hosting;
 using SharpStarlark.Lib;
-using SharpStarlark.Runtime;
 
-// Startup check for trimmed WASM builds (verifies ICU FormD/FormC normalization data is present)
+// Verify ICU FormD/FormC normalization data is present (especially in trimmed WASM builds)
 TextBuiltins.EnsureUnicodeNormalizationSupported();
 
 var env = StarlarkEnvironment.CreateStrictFormula()
@@ -103,7 +92,6 @@ StarlarkProgram program = env.Compile(
     """,
     dynamicGlobals: ["serial", "unit_price", "qty", "mfg_date", "shelf_days"]);
 
-// Resolve slot indices once; reuse one StarlarkRowBuffer per worker thread
 StarlarkRowBuffer row = program.CreateRowBuffer();
 int sSerial    = row.GetSlot("serial");
 int sUnitPrice = row.GetSlot("unit_price");
@@ -126,126 +114,39 @@ for (int i = 0; i < 10_000; i++)
 
 ---
 
-## Exposing Host Objects & Custom Extensions
-
-### Safe-by-Default Host Objects (`[StarlarkExport]`)
-
-By default (`exportOnly: true`), `StarlarkHostObject` exposes **only** properties, fields, and methods explicitly decorated with `[StarlarkExport]`, automatically providing both `snake_case` and C# `PascalCase` names while hiding `System.Object` internals and unexported members transitively:
-
-```csharp
-using SharpStarlark.Hosting;
-
-[StarlarkThreadSafe] // Safe to share across concurrent StarlarkProgram executions
-public sealed class OrderContext
-{
-    [StarlarkExport]
-    public string CustomerTier => "GOLD";
-
-    [StarlarkExport("discount_bps")]
-    public int DiscountBasisPoints => 250;
-
-    public string InternalApiSecret => "never-exposed-to-scripts";
-}
-
-var env = new StarlarkEnvironment()
-    .WithHostObject("ctx", new OrderContext());
-
-// Use WithHostObjectFactory("ctx", () => new PerRequestContext()) for mutable per-call state.
-```
-
-### Reusable Native C# & `.star` Domain Extensions
-
-Build NativeAOT-safe namespace modules with `StarlarkModuleBuilder`, or pre-compile and freeze trusted `.star` helper libraries at startup via `WithTrustedStarFile` (leading `_` symbols stay module-private):
-
-```csharp
-var env = StarlarkEnvironment.CreateStrictFormula()
-    .WithNamespaceModule("mathx", mod => mod
-        .WithConstant("BPS_SCALE", 10_000L)
-        .WithBuiltin("clamp", static (thread, fn, args, kwargs) =>
-        {
-            var x = new ArgBox<long>();
-            var lo = new ArgBox<long>();
-            var hi = new ArgBox<long>();
-            Unpack.Args(fn.Name, args, kwargs, ("x", x), ("lo", lo), ("hi", hi));
-            thread.Step();
-            return thread.CheckIntLimit(StarlarkInt.Of(Math.Clamp(x.Value, lo.Value, hi.Value)));
-        }))
-    .WithTrustedStarFile("pricing", """
-        _MIN_FEE = 1
-        def apply_bps(amount, bps):
-            return max(_MIN_FEE, (amount * bps) // mathx.BPS_SCALE)
-        """)
-    .WithExtensionIdentifier("pricing/1.0");
-```
-
----
-
-## Built-In Security Profiles & Resource Limits
-
-SharpStarlark includes three built-in execution presets and structured `StarlarkErrorKind` diagnostics (`StepLimitExceeded`, `AllocationLimitExceeded`, `IntegerLimitExceeded`, `TraversalLimitExceeded`, `StackLimitExceeded`, `Cancelled`, `TypeError`, `HostError`, `Evaluation`):
-
-| Preset | Dialect & Determinism | Default Resource Caps |
-| :--- | :--- | :--- |
-| `new StarlarkEnvironment()` | Standard permissive embedding (`load()` enabled, system clock/local TZ). | Unlimited steps, `1 GiB` alloc cap, `4300`-digit int literals. |
-| `StarlarkEnvironment.CreateStrictFormula()` | Single-assignment strict formula mode: `DecimalMode.String`, `UTC` timezone, wall clock disabled until `WithClock(...)`, no `load()`/`while`/recursion/top-level loops, deep raw-override validation. | `64 KiB` source, `100k` steps, `4 MiB` alloc, `1024`-bit ints, `32` call stack, `128` parse/eval depth. |
-| `StarlarkEnvironment.CreateRestrictedCloud()` | Multi-tenant script sandbox: `set()` & bounded `load()` enabled (up to 16 modules), `UTC` timezone, wall clock disabled, deep raw-override validation. | `256 KiB` source, `500k` steps, `16 MiB` alloc, `2048`-bit ints, `32` call stack, `160` parse/eval depth. |
-
-Per-call `StarlarkExecutionOptions` (`Timeout`, `CancellationToken`, `MaxSteps`, `MaxAllocBytes`, `MaxIntBits`) can **tighten** a compiled program's limits for a single request, and can never silently relax the environment's policy:
-
-```csharp
-var result = program.Execute(row, new StarlarkExecutionOptions
-{
-    Timeout = TimeSpan.FromMilliseconds(25),
-    MaxSteps = 10_000,
-    MaxAllocBytes = 256 * 1024,
-    CancellationToken = httpContext.RequestAborted,
-});
-```
-
-> **Multi-tenant security note:** Cooperative timeouts and memory budgets bound all Starlark AST evaluation, standard/`stdx` built-ins, and marshaling, but cannot preempt an arbitrary blocking C# delegate supplied by the host. Pair `CreateRestrictedCloud()` with process/container isolation when running untrusted workloads alongside custom host I/O.
-
----
-
 ## Fit by Use Case
 
-| Use Case | Fit | Notes |
+| Use Case | Assessment | Notes |
 | :--- | :--- | :--- |
-| **Document templates, VDP labels, pricing, SaaS & financial formulas** | **Best-in-Class** | Exact base-10 `stdx.dec_*` decimals (`0.1 + 0.2 == 0.3`), deterministic dates/Unicode/barcodes, and persisted `StarlarkExecutionContract`s. |
-| **Configs, CI/build pipelines, IaC, live filter/query DSLs** | **Excellent** | Starlark's home turf. `3.8 μs` expression compile + `7.7 μs` eval makes even uncached ad-hoc filter expressions instantaneous. |
-| **Isomorphic Browser WASM preview + Server batch rendering** | **Excellent** | Runs trimmed in `browser-wasm` with timerless monotonic timeouts and produces bit-identical SHA-256 outputs on Linux/Windows NativeAOT servers. |
-| **AI / LLM safe tool-calling & data-transform sandboxes** | **Very Good** | LLMs write Python syntax natively; `[StarlarkExport]` + strict AST/step/byte/int-bit/timeout caps contain execution safely in-process. |
-| **App plugins, CLI macros, turn-based/event-driven game rules** | **Very Good** | Ideal for loot tables, card/combat rules, mod manifests, and synchronous host APIs (`8–14 μs` per script). |
-| **60 FPS per-frame game loops / AI / cutscenes** | **Poor** | No `yield` coroutines or classes, and AST evaluation allocates per call (~3–8 KB for rich scripts). Prefer Lua or compiled C#. |
-| **Async I/O workflows & tight numerical loops (`50k+` iters)** | **Poor** | Starlark is intentionally synchronous with no `async`/`await` or `try`/`except`, and has no JIT for heavy numerical simulations. |
+| **Document templates, VDP labels, pricing, SaaS & financial formulas** | **Fit** | Exact base-10 `stdx.dec_*` decimals (`0.1 + 0.2 == 0.3`), deterministic dates/Unicode, and persisted `StarlarkExecutionContract` checks. |
+| **Configs, CI/build pipelines, IaC, live filter/query DSLs** | **Fit** | Starlark's primary domain. Fast compile (`~4.0 μs` expr, `~11.6 μs` script) and eval (`~7.0 μs`) suit both cached and ad-hoc expressions. |
+| **Isomorphic Browser WASM preview + Server batch rendering** | **Fit** | Runs trimmed in `browser-wasm` with timerless monotonic timeouts and matches Linux/Windows NativeAOT outputs bit-for-bit on the deterministic subset. |
+| **AI / LLM tool-calling & data-transform sandboxes** | **Fit** | Familiar Python-like syntax; `[StarlarkExport]` plus AST, step, allocation, int-bit, and timeout limits keep scripts bounded in-process. |
+| **App plugins, CLI macros, turn-based/event-driven rules** | **Fit** | Works well for loot tables, validation rules, mod manifests, and synchronous host APIs. |
+| **60 FPS per-frame game loops / AI / cutscenes** | **Poor fit** | No `yield` coroutines or classes, and tree-walking allocates per execution (`~3–8 KB` for rich scripts). Prefer Lua or compiled C#. |
+| **Async I/O workflows & tight numerical loops (`50k+` iters)** | **Poor fit** | Starlark is synchronous with no `async`/`await` or `try`/`except`, and tree-walking is not a JIT for heavy numerical simulations. |
 
 ---
 
-## Performance
+## Performance & Verification Snapshot
 
-Measured with BenchmarkDotNet v0.15.8 on `.NET 10.0.15` (Intel Core Ultra 9 285H, Windows 11 x64):
+* **Verification:** **4,957 passed, 0 failed** (`189` upstream `starlark-go` golden, `574` synthetic, `2,458` external corpora, `1,106` adversarial/hardening, `537` live `starlark-go` differential oracle, `75` concurrency stress, `18` subprocess-isolated crash probes), plus NativeAOT and trimmed Browser WASM smoke tests.
+* **Throughput (BenchmarkDotNet v0.15.8 `MediumRun`, `.NET 10.0.15`, Intel Core Ultra 9 285H):** `3.98 μs` expression compile, `11.56 μs` script compile, `7.02 μs` expression eval (`RowBuffer`), `13.55 μs` full VDP script (`RowBuffer`), and **460,000–570,000 rows/sec** across 16 cores with bit-identical SHA-256 outputs.
 
-| Benchmark | Mean | Allocated | Notes |
-| :--- | ---: | ---: | :--- |
-| `Compile_LabelExpr` | **3.83 μs** | `9.38 KB` | ~261,000 expression compiles/sec/core |
-| `Compile_LabelScript` | **15.18 μs** | `23.33 KB` | ~65,800 full script compiles/sec/core |
-| `Compile_MediumModule_20Functions` | **80.55 μs** | `174.06 KB` | Lex + parse + resolve + slot-index 20 functions |
-| `DecimalExact_MulDivFormat` (`stdx`) | **1.05 μs** | `952 B` | Arbitrary-precision `dec_mul` + `dec_div` + `format_number` |
-| `SingleRow_EvalRaw` (VDP Expression) | **7.70 μs** | `2.97 KB` | ~130,000 rows/sec/core (exact decimal + date + check digit) |
-| `SingleRow_Execute` (Full VDP Script) | **13.72 μs** | `8.21 KB` | JSON decode/encode + exact decimal + Unicode + date + CRC-32 |
-| `SingleRow_Execute_ClrMarshal` | **13.79 μs** | `8.23 KB` | `< 1%` reflection overhead vs. raw `IStarlarkValue` slots |
-| `ClosureCalls_300` / `ListComp_500` | **46.3 μs** / **62.1 μs** | `18.9 KB` / `12.0 KB` | ~154 ns per Starlark closure call; ~124 ns per comprehension iter |
-
-On a 16-core machine, parallel batch execution of the full VDP script reaches **460,000–570,000 rows/sec** with bit-identical SHA-256 outputs across single-threaded, multi-threaded, NativeAOT, and WebAssembly runs.
+See **[Testing, Determinism & Benchmarks](docs/testing-and-benchmarks.md)** for full BenchmarkDotNet tables, allocation calibration ratios (`1.01x`–`2.92x`), and reproducibility commands.
 
 ---
 
-## Conformance & Verification
+## Documentation
 
-SharpStarlark is verified continuously against:
-* **Upstream `google/starlark-go` golden suite** (scanner, parser, resolver, core evaluator, `json`, `math`, `time`, and `starlarkstruct`).
-* **Live differential & fuzz oracle** against a compiled `google/starlark-go` binary (with intentional `bazelbuild/starlark` spec compliance fixes documented and verified for Unicode `str.istitle()`, `splitlines(True)` on standalone `\r`, and `br"..."` raw-bytes prefixes).
-* **2,450+ external ecosystem checks** across `bazelbuild/starlark`, `bazelbuild/bazel`, `bazelbuild/buildtools`, `tilt-dev/tilt`, and `facebook/starlark-rust`.
-* **1,100+ adversarial & subprocess-isolated crash probes** verifying stack-overflow immunity, DAG expansion containment, hash-flooding bounds, and CLR heap allocation calibration (`1.01x`–`2.92x` actual-to-tracked ratio).
+| Guide | What It Covers |
+| :--- | :--- |
+| **[Starlark Examples](https://github.com/bamanow/SharpStarlark/blob/main/docs/starlark-examples.md)** | Expressions, functions, closures, comprehensions, `struct`/`module`, `load()`, and strict formula patterns. |
+| **[Hosting, Presets & Resource Limits](https://github.com/bamanow/SharpStarlark/blob/main/docs/hosting-and-configuration.md)** | One-shot vs. compiled (`StarlarkProgram`), CLR marshaling vs. raw/AOT (`StarlarkRowBuffer`), `CreateStrictFormula` & `CreateRestrictedCloud`, all `With*()` methods, and how logical resource limits behave in practice. |
+| **[Function & Library Reference](https://github.com/bamanow/SharpStarlark/blob/main/docs/function-reference.md)** | Full signatures for all universal built-ins, type methods, standard modules (`json`, `math`, `time`, `struct`, `module`), and all 44 `stdx` functions with mini-examples. |
+| **[Extensibility Guide](https://github.com/bamanow/SharpStarlark/blob/main/docs/extensibility.md)** | Writing reusable `.star` (`varlabel`) and NativeAOT C# (`barcode`) extensions with `WithTrustedStarFile`, `StarlarkModuleBuilder`, and `IStarlarkExtension`. |
+| **[Differences from `starlark-go`](https://github.com/bamanow/SharpStarlark/blob/main/docs/starlark-go-differences.md)** | Tree-walker vs. VM architecture, intentional Starlark spec fixes (`str.istitle`, `splitlines`, `br"..."`), and .NET hosting/runtime differences. |
+| **[Testing & Benchmarks](https://github.com/bamanow/SharpStarlark/blob/main/docs/testing-and-benchmarks.md)** | Full 4,957-check conformance breakdown, live `starlark-go` differential oracle, NativeAOT/WASM determinism digest, allocation calibration, and BenchmarkDotNet results. |
 
 ---
 
@@ -256,4 +157,4 @@ Licensed under the [BSD 3-Clause License](LICENSE).
 * Copyright (c) 2026 Begench Amanov (`bamanow@gmail.com`)
 * Copyright (c) 2017 The Bazel Authors (`go.starlark.net`) — see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
-For questions, bug reports, or security disclosures, open an issue on [GitHub](https://github.com/bamanow/SharpStarlark) or contact **bamanow@gmail.com**.
+For bug reports (with a minimal `.star` reproduction), open an issue on [GitHub](https://github.com/bamanow/SharpStarlark) .
